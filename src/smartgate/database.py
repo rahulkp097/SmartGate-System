@@ -15,14 +15,16 @@ class Vehicle(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     plate_number: str = Field(index=True, unique=True)
     owner_name: Optional[str] = None
-    date_added: datetime = Field(default_factory=datetime.utcnow)
+    date_added: datetime = Field(default_factory=datetime.now)
+    is_inside: bool = Field(default=False)
 
 
 class ScanLog(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     plate_number: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=datetime.now)
     authorized: bool
+    direction: str = Field(default="IN")
 
 
 engine = create_engine(DATABASE_URL)

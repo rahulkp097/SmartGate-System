@@ -12,11 +12,11 @@ Setup (development)
   cd "/path/to/SmartGate System"
   python3 -m venv .venv
   source .venv/bin/activate          # Windows: .venv\Scripts\activate
-  pip install -e ".[dev]"              # Includes opencv-python, pytesseract, fastapi, uvicorn, sqlmodel, psycopg2-binary
+  pip install -e ".[dev]"              # Includes opencv-python, easyocr, fastapi, uvicorn, sqlmodel, psycopg2-binary
 
-  # IMPORTANT: Install Tesseract OCR and PostgreSQL on your system
-  # macOS: brew install tesseract postgresql@14
-  # Ubuntu: sudo apt-get install tesseract-ocr postgresql
+  # IMPORTANT: Install PostgreSQL on your system
+  # macOS: brew install postgresql@14
+  # Ubuntu: sudo apt-get install postgresql
   
   # Database Setup (PostgreSQL):
   #   CREATE DATABASE smartgate;

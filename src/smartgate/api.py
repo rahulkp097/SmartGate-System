@@ -1,6 +1,8 @@
 """FastAPI backend with PostgreSQL for SmartGate System."""
 
 import os
+import subprocess
+import signal
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -30,6 +32,39 @@ class VehicleCreate(BaseModel):
 class LogEntry(BaseModel):
     plate: str
     authorized: bool
+    direction: str = "IN"
+
+
+class ScannerManager:
+    """Manages the background scanning process."""
+    def __init__(self):
+        self.process: Optional[subprocess.Popen] = None
+        self.current_direction: Optional[str] = None
+
+    def start(self, direction: str):
+        if self.process and self.process.poll() is None:
+            raise HTTPException(status_code=400, detail=f"Scanner already running ({self.current_direction})")
+        
+        # Launch the scan CLI as a subprocess to handle GUI window on Mac correctly
+        cmd = ["python", "-m", "smartgate", "scan", "-c", "--direction", direction]
+        self.process = subprocess.Popen(cmd)
+        self.current_direction = direction
+
+    def stop(self):
+        if self.process:
+            self.process.terminate()
+            self.process.wait(timeout=5)
+            self.process = None
+            self.current_direction = None
+
+    def get_status(self):
+        is_running = self.process is not None and self.process.poll() is None
+        return {
+            "is_running": is_running,
+            "direction": self.current_direction if is_running else None
+        }
+
+scanner_manager = ScannerManager()
 
 
 @app.get("/api/status")
@@ -57,9 +92,48 @@ async def close_gate():
 
 
 @app.post("/api/logs")
-async def record_log(entry: LogEntry):
-    """Adds a new scan entry to the database."""
-    return add_log(entry.plate, entry.authorized)
+async def record_log(entry: LogEntry, session: Session = Depends(get_session)):
+    """Adds a new scan entry and toggles the vehicle's inside status."""
+    result = add_log(entry.plate, entry.authorized, entry.direction)
+    
+    if result and entry.authorized:
+        # Trigger gate opening
+        get_controller().open()
+        
+        # Toggle 'is_inside' flag in the vehicle table
+        statement = select(Vehicle).where(Vehicle.plate_number == entry.plate)
+        vehicle = session.exec(statement).first()
+        if vehicle:
+            vehicle.is_inside = (entry.direction == "IN")
+            session.add(vehicle)
+            session.commit()
+            
+    return result or {"status": "duplicate_ignored"}
+
+
+# --- Scanner Control API ---
+
+@app.get("/api/scanner/status")
+async def get_scanner_status():
+    """Returns the current camera status."""
+    return scanner_manager.get_status()
+
+
+@app.post("/api/scanner/start")
+async def start_scanner(direction: str):
+    """Starts the scanner for a specific direction."""
+    if direction not in ["IN", "OUT"]:
+        raise HTTPException(status_code=400, detail="Direction must be IN or OUT")
+    
+    scanner_manager.start(direction)
+    return {"message": f"{direction} scanner started"}
+
+
+@app.post("/api/scanner/stop")
+async def stop_scanner():
+    """Stops any running scanner."""
+    scanner_manager.stop()
+    return {"message": "Scanner stopped"}
 
 
 # --- Management API ---

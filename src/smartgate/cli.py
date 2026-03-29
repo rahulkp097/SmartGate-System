@@ -43,6 +43,7 @@ def main() -> None:
     p_scan.add_argument("--timeout", type=int, default=30, help="timeout in seconds")
     p_scan.add_argument("--api-url", default="http://localhost:8000", help="backend API URL")
     p_scan.add_argument("-c", "--continuous", action="store_true", help="continuous scan mode")
+    p_scan.add_argument("-d", "--direction", default="IN", choices=["IN", "OUT"], help="traffic direction (IN or OUT)")
     p_scan.set_defaults(func=_cmd_scan)
 
     p_serve = sub.add_parser("serve", help="start the web dashboard server")
@@ -77,14 +78,21 @@ def _cmd_scan(args: argparse.Namespace) -> None:
     validator = PlateValidator()
     
     def on_plate_found(plate: str):
-        if validator.is_authorized(plate):
-            print(f"Success: Plate {plate} is AUTHORIZED.")
-            get_controller().open()
-            print("Gate opened successfully.")
-            _report_scan(args.api_url, plate, True)
+        is_auth = validator.is_authorized(plate)
+        # Report first, then decide what to print
+        resp = _report_scan(args.api_url, plate, is_auth, args.direction)
+        
+        # Don't print success if it's just a duplicate of an existing scan
+        is_duplicate = resp and resp.get("status") == "duplicate_ignored"
+        
+        if is_auth:
+            if not is_duplicate:
+                print(f"Success: Plate {plate} is AUTHORIZED.")
+                get_controller().open()
+                print("Gate opened successfully.")
         else:
-            print(f"Access Denied: Plate {plate} is NOT authorized.")
-            _report_scan(args.api_url, plate, False)
+            if not is_duplicate:
+                print(f"Access Denied: Plate {plate} is NOT authorized.")
 
     if args.continuous:
         scanner.run_loop(on_plate=on_plate_found)
@@ -98,13 +106,16 @@ def _cmd_scan(args: argparse.Namespace) -> None:
         on_plate_found(plate)
 
 
-def _report_scan(api_url: str, plate: str, authorized: bool) -> None:
-    """Sends the scan result to the backend API."""
+def _report_scan(api_url: str, plate: str, authorized: bool, direction: str = "IN") -> dict | None:
+    """Reports a scan event to the backend API and returns the response."""
     try:
-        with httpx.Client() as client:
-            client.post(f"{api_url}/api/logs", json={"plate": plate, "authorized": authorized})
+        url = f"{api_url}/api/logs"
+        payload = {"plate": plate, "authorized": authorized, "direction": direction}
+        r = httpx.post(url, json=payload)
+        return r.json()
     except Exception as e:
-        print(f"Warning: Could not report to backend: {e}")
+        print(f"Warning: Failed to report scan to API: {e}")
+        return None
 
 
 def _cmd_serve(args: argparse.Namespace) -> None:
