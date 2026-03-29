@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGate Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="logo">
+            <svg viewBox="0 0 100 100" width="40" height="40">
+                <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="5" />
+                <rect x="30" y="45" width="40" height="10" rx="2" fill="currentColor" />
+            </svg>
+            <span>SmartGate</span>
+        </div>
+        <ul class="nav-links">
+            <li class="active" data-tab="dashboard">Dashboard</li>
+            <li data-tab="management">Management</li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <header>
+            <h1 id="page-title">Dashboard</h1>
+            <p class="subtitle" id="page-subtitle">Real-time access control & monitoring</p>
+        </header>
+
+        <!-- Dashboard Tab -->
+        <div id="tab-dashboard" class="tab-pane active">
+            <section class="status-card">
+                <div class="gate-visual">
+                    <svg id="gate-icon" viewBox="0 0 100 100">
+                        <path id="gate-bar" d="M20 50 L80 50" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+                        <rect x="15" y="40" width="10" height="40" rx="2" fill="currentColor" />
+                    </svg>
+                </div>
+                <div class="status-info">
+                    <span id="status-label" class="badge">Loading...</span>
+                    <div class="controls">
+                        <button id="btn-open" class="btn btn-primary">Open Gate</button>
+                        <button id="btn-close" class="btn btn-secondary">Close Gate</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-card">
+                <h2>Live Scan History</h2>
+                <div class="table-wrapper">
+                    <table id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Plate Number</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <!-- Logs injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Management Tab -->
+        <div id="tab-management" class="tab-pane">
+            <section class="section-card">
+                <h2>Authorize New Vehicle</h2>
+                <form id="add-vehicle-form" class="form-grid">
+                    <div class="input-group">
+                        <label for="plate-number">Plate Number</label>
+                        <input type="text" id="plate-number" placeholder="e.g. RJTACVO002" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="owner-name">Owner Name</label>
+                        <input type="text" id="owner-name" placeholder="e.g. John Doe">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Authorize Vehicle</button>
+                </form>
+            </section>
+
+            <section class="section-card">
+                <h2>Authorized Vehicles</h2>
+                <div class="table-wrapper">
+                    <table id="vehicles-table">
+                        <thead>
+                            <tr>
+                                <th>Plate</th>
+                                <th>Owner</th>
+                                <th>Added Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehicles-body">
+                            <!-- Vehicles injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 SmartGate Systems. Powered by PostgreSQL.</p>
+        </footer>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

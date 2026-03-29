@@ -1,0 +1,60 @@
+SmartGate System — Python project
+===================================
+
+Layout
+------
+- pyproject.toml     — packaging and dependencies
+- README.md          — short overview (used by pip/PyPI metadata)
+- src/smartgate/     — application package (cli, gate controller)
+
+Setup (development)
+---------------------
+  cd "/path/to/SmartGate System"
+  python3 -m venv .venv
+  source .venv/bin/activate          # Windows: .venv\Scripts\activate
+  pip install -e ".[dev]"              # Includes opencv-python, pytesseract, fastapi, uvicorn, sqlmodel, psycopg2-binary
+
+  # IMPORTANT: Install Tesseract OCR and PostgreSQL on your system
+  # macOS: brew install tesseract postgresql@14
+  # Ubuntu: sudo apt-get install tesseract-ocr postgresql
+  
+  # Database Setup (PostgreSQL):
+  #   CREATE DATABASE smartgate;
+  #   Default Connection: postgresql://[USER]@localhost/smartgate
+
+Tests
+-----
+  pytest
+  (uses SMARTGATE_STATE_FILE in tests; no need to touch ~/.smartgate)
+
+Build (wheel and sdist)
+-----------------------
+  pip install build
+  python -m build
+
+Install from build output
+-------------------------
+  pip install dist/smartgate-0.1.0-py3-none-any.whl
+  (adjust filename if the version in src/smartgate/__init__.py changes)
+
+Run
+---
+  python -m smartgate                # default: show gate status
+  python -m smartgate status
+  python -m smartgate open
+  python -m smartgate close
+  python -m smartgate scan           # scan for license plate & report to backend
+  python -m smartgate serve          # start the web dashboard (http://localhost:8000)
+  smartgate --help                   # after pip install -e . or pip install wheel
+
+State file
+----------
+  Gate state is stored in the database. Logs and authorized vehicles are also in PostgreSQL.
+
+Authorized Vehicles
+-------------------
+  Manage via the Web Dashboard "Management" tab or directly in the `vehicle` table.
+
+Version
+-------
+  Bump __version__ in src/smartgate/__init__.py — it is the single source used by setuptools.
